@@ -1,4 +1,6 @@
 import sys, html, re
+# usage: build_email.py OUT.html template.html [authors|keynote]
+KEYNOTE = len(sys.argv) > 3 and sys.argv[3] == "keynote"
 out_path = sys.argv[1]
 M, GOLD, INK = "#9b2e2b", "#d9a441", "#444444"
 IMG = "https://raw.githubusercontent.com/rahmanziaur/icefront/main/images/speakers/"
@@ -125,14 +127,21 @@ def button(url, label):
 
 
 def presenter_box():
+    if KEYNOTE:
+        heading, text = "For Keynote Speakers", "We would be grateful if you could prepare your keynote slides using the official <b>ICEFronT 2026 presentation template</b>."
+        rule = "&#9201;&nbsp; Kindly keep to the session time allocated in the schedule below."
+    else:
+        heading, text = "For Presenters", "Please prepare your slides using the official <b>ICEFronT 2026 presentation template</b>."
+        rule = ('&#9201;&nbsp; Presenters must strictly maintain the time: <span style="white-space:nowrap">10 minutes presentation</span> '
+                '+ <span style="white-space:nowrap">2 minutes Q&amp;A.</span>')
     return f'''
     <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="border-collapse:separate;border:1px solid #e8cfcd;border-left:4px solid {M};border-radius:6px;background-color:#fbf3e2;margin:4px 0px 14px">
     <tbody><tr><td style="padding:14px 16px;font-size:12.5px;line-height:1.6;color:{INK}">
-      <div style="font-size:14px;font-weight:bold;color:{M};margin-bottom:6px">For Presenters</div>
-      Please prepare your slides using the official <b>ICEFronT 2026 presentation template</b>.
+      <div style="font-size:14px;font-weight:bold;color:{M};margin-bottom:6px">{heading}</div>
+      {text}
       <div style="margin:10px 0px 12px">{button(TEMPLATE_URL, "&#11015;&nbsp; Download Presentation Template (.pptx)")}</div>
       <div style="background-color:#ffffff;border:1px dashed {M};border-radius:4px;padding:8px 10px;color:{M};font-weight:bold">
-        &#9201;&nbsp; Presenters must strictly maintain the time: <span style="white-space:nowrap">10 minutes presentation</span> + <span style="white-space:nowrap">2 minutes Q&amp;A.</span>
+        {rule}
       </div>
     </td></tr></tbody></table>'''
 
@@ -149,20 +158,23 @@ def schedule_download():
   </td>
   </tr>'''
 MAP_URL = "https://maps.app.goo.gl/Rxr3Cnvu3v18nn1EA"
-NAME_TAG = "{{Fname}} {{Lname}}"
+NAME_TAG = "{{Title}} {{Full Name}}" if KEYNOTE else "{{Fname}} {{Lname}}"
 
 
 def mailto(option):
     from urllib.parse import quote
-    subject = f"ICEFronT 2026 Check-in - Paper ID {{{{ID}}}} - {NAME_TAG}"
+    subject = (f"ICEFronT 2026 Keynote Speaker Check-in - {NAME_TAG}" if KEYNOTE
+               else f"ICEFronT 2026 Check-in - Paper ID {{{{ID}}}} - {NAME_TAG}")
+    details = f"Name: {NAME_TAG}" if KEYNOTE else f"Name: {NAME_TAG}\nPaper ID: {{{{ID}}}}\nAffiliation: {{{{Affiliation}}}}"
     body = (f"Dear ICEFronT 2026 Organising Committee,\n\n"
             f"I confirm receipt of the email containing the Brief Schedule and Keynote information.\n\n"
             f"I will attend ICEFronT 2026, 19-20 December 2026:\n"
             f"[X] {option}\n\n"
-            f"Name: {NAME_TAG}\nPaper ID: {{{{ID}}}}\nAffiliation: {{{{Affiliation}}}}\n\nKind regards,\n{NAME_TAG}")
+            f"{details}\n\nKind regards,\n{NAME_TAG}")
     url = f"mailto:{CONTACT}?subject={quote(subject, safe='')}&body={quote(body, safe='')}"
     # merge tags must stay literal ({{ID}}, not %7B%7BID%7D%7D) so the mail-merge tool can fill them in
-    url = re.sub(r"%7B%7B(\w+)%7D%7D", r"{{\1}}", url)
+    from urllib.parse import unquote
+    url = re.sub(r"%7B%7B([\w%]+?)%7D%7D", lambda m: "{{" + unquote(m.group(1)) + "}}", url)
     return html.escape(url, quote=True)
 
 
@@ -215,8 +227,11 @@ def checkin():
 
 
 tpl = open(sys.argv[2], encoding="utf-8").read()
-intro = ('<p style="margin:0px 0px 12px">We are delighted to share the brief schedule of <b>ICEFronT 2026</b>, to be held on '
-         '19–20 December 2026 at MBSTU, Tangail. The programme for both days and our distinguished keynote speakers are given below.</p>' + presenter_box())
+intro = (('<p style="margin:0px 0px 12px">On behalf of the Organising Committee, thank you for kindly agreeing to deliver a keynote at '
+          '<b>ICEFronT 2026</b>, to be held on 19–20 December 2026 at MBSTU, Tangail. Please find below the brief schedule of the conference; '
+          'your session is highlighted in the programme and listed with our keynote speakers.</p>') if KEYNOTE else
+         '<p style="margin:0px 0px 12px">We are delighted to share the brief schedule of <b>ICEFronT 2026</b>, to be held on '
+         '19–20 December 2026 at MBSTU, Tangail. The programme for both days and our distinguished keynote speakers are given below.</p>') + presenter_box()
 assert tpl.count("<p style=\"margin:0px 0px 12px\">//To be completed</p>") == 1
 tpl = tpl.replace("<p style=\"margin:0px 0px 12px\">//To be completed</p>", intro)
 
@@ -237,7 +252,8 @@ to_block = f'''<table role="presentation" width="100%" border="0" cellspacing="0
     </td></tr></tbody></table>
 
     '''
-tpl = tpl.replace(greet, to_block + greet.replace("{{Title}} {{Full Name}}", "{{Fname}} {{Lname}}"))
+if not KEYNOTE:  # keynote email keeps the template's "Dear {{Title}} {{Full Name}}," with no paper block
+    tpl = tpl.replace(greet, to_block + greet.replace("{{Title}} {{Full Name}}", "{{Fname}} {{Lname}}"))
 
 # insert schedule + keynotes after the greeting/intro row, before the sign-off row
 anchor = '    <p style="margin:18px 0px 2px">Sincerely yours,'
