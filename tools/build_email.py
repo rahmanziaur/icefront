@@ -111,6 +111,73 @@ def keynote_grid():
   </tr>'''
 
 
+CONTACT = "icefront@mbstu.ac.bd"
+MAP_URL = "https://maps.app.goo.gl/Rxr3Cnvu3v18nn1EA"
+NAME_TAG = "{{Title}} {{Full Name}}"
+
+
+def mailto(option):
+    from urllib.parse import quote
+    subject = f"ICEFronT 2026 Check-in - {NAME_TAG}"
+    body = (f"Dear ICEFronT 2026 Organising Committee,\n\n"
+            f"I confirm receipt of the email containing the Brief Schedule and Keynote information.\n\n"
+            f"I will attend ICEFronT 2026, 19-20 December 2026:\n"
+            f"[X] {option}\n\n"
+            f"Name: {NAME_TAG}\n\nKind regards,\n{NAME_TAG}")
+    enc_tag = quote(NAME_TAG, safe="")
+    # merge tags must stay literal so the mail-merge tool can fill them in
+    url = f"mailto:{CONTACT}?subject={quote(subject, safe='')}&body={quote(body, safe='')}".replace(enc_tag, NAME_TAG)
+    return html.escape(url, quote=True)
+
+
+def directions():
+    return f'''
+  <tr>
+  <td style="padding: 18px 16px 6px;">
+    <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="border-collapse:separate;border:1px solid #e8cfcd;border-left:4px solid {GOLD};border-radius:6px;background-color:#ffffff">
+    <tbody><tr>
+      <td valign="middle" style="padding:14px 16px;font-size:12px;line-height:1.55;color:{INK}">
+        <div style="font-size:14px;font-weight:bold;color:{M};margin-bottom:4px">&#128205; Venue &amp; Directions</div>
+        Mawlana Bhashani Science and Technology University (MBSTU),<br>Santosh, Tangail-1902, Bangladesh
+      </td>
+      <td valign="middle" align="right" style="padding:14px 16px 14px 0px;white-space:nowrap">
+        <table role="presentation" border="0" cellspacing="0" cellpadding="0"><tbody><tr>
+          <td bgcolor="#ffffff" style="border:2px solid {M};border-radius:4px">
+            <a href="{MAP_URL}" target="_blank" style="display:inline-block;padding:8px 14px;color:{M};text-decoration:none;font-size:12px;font-weight:bold;white-space:nowrap">Get Directions&nbsp;↗</a>
+          </td>
+        </tr></tbody></table>
+      </td>
+    </tr></tbody></table>
+  </td>
+  </tr>'''
+
+
+def checkin():
+    options = ["I will attend Face-to-face on 19 and 20 Dec",
+               "I will attend online",
+               "I will join Face-to-Face but will NOT join Gala Dinner"]
+    rows = "".join(f'''
+        <tr><td style="padding:0px 0px 8px">
+          <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0"><tbody><tr>
+            <td bgcolor="{M}" style="border-radius:5px">
+              <a href="{mailto(o)}" target="_blank" style="display:block;padding:11px 14px;color:#ffffff;text-decoration:none;font-size:13px;font-weight:bold;line-height:1.3"><span style="font-size:15px">&#9744;</span>&nbsp;&nbsp;{html.escape(o)}</a>
+            </td>
+          </tr></tbody></table>
+        </td></tr>''' for o in options)
+    return section_bar("CHECK-IN") + f'''
+  <tr>
+  <td style="padding: 16px 24px 8px;background-color:#faf4f3;border-bottom:1px solid #e8cfcd">
+    <p style="margin:0px 0px 4px;font-size:13px;line-height:1.55;color:{INK}">Please <b>check in</b> to confirm you have received this email with the brief schedule and keynote information, and let us know how you will join.</p>
+    <p style="margin:0px 0px 12px;font-size:13px;font-weight:bold;color:{M}">I will attend ICEFronT 2026, 19–20 December 2026:</p>
+    <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="border-collapse:collapse">
+    <tbody>{rows}
+    </tbody></table>
+    <p style="margin:4px 0px 12px;font-size:10.5px;line-height:1.5;color:#777777">Clicking an option opens a pre-filled email to {CONTACT}; just press <b>Send</b>.</p>
+    <p style="margin:0px 0px 8px;font-size:12px;line-height:1.55;color:{INK}">Should you have any queries, do not hesitate to write to us at <a href="mailto:{CONTACT}" style="color:{M};font-weight:bold">{CONTACT}</a>.</p>
+  </td>
+  </tr>'''
+
+
 tpl = open(sys.argv[2], encoding="utf-8").read()
 intro = ('<p style="margin:0px 0px 12px">We are delighted to share the brief schedule of <b>ICEFronT 2026</b>, to be held on '
          '19–20 December 2026 at MBSTU, Tangail. The programme for both days and our distinguished keynote speakers are given below.</p>')
@@ -126,6 +193,8 @@ inserted = (section_bar("PROGRAMME AT A GLANCE")
             + '<tr><td style="padding:6px 16px 16px;font-size:10px;color:#777777">Highlighted rows are plenary and keynote sessions.</td></tr>'
             + section_bar("KEYNOTE SPEAKERS")
             + keynote_grid()
+            + directions()
+            + checkin()
             + '\n  <tr>\n  <td style="padding: 10px 24px 10px; line-height: 1.6;">\n')
 tpl = tpl.replace(anchor, "  </td>\n  </tr>\n" + inserted + anchor)
 open(out_path, "w", encoding="utf-8").write('<meta charset="utf-8">\n' + tpl)
