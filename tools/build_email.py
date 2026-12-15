@@ -1,4 +1,4 @@
-import sys, html
+import sys, html, re
 out_path = sys.argv[1]
 M, GOLD, INK = "#9b2e2b", "#d9a441", "#444444"
 IMG = "https://raw.githubusercontent.com/rahmanziaur/icefront/main/images/speakers/"
@@ -149,20 +149,20 @@ def schedule_download():
   </td>
   </tr>'''
 MAP_URL = "https://maps.app.goo.gl/Rxr3Cnvu3v18nn1EA"
-NAME_TAG = "{{Title}} {{Full Name}}"
+NAME_TAG = "{{Fname}} {{Lname}}"
 
 
 def mailto(option):
     from urllib.parse import quote
-    subject = f"ICEFronT 2026 Check-in - {NAME_TAG}"
+    subject = f"ICEFronT 2026 Check-in - Paper ID {{{{ID}}}} - {NAME_TAG}"
     body = (f"Dear ICEFronT 2026 Organising Committee,\n\n"
             f"I confirm receipt of the email containing the Brief Schedule and Keynote information.\n\n"
             f"I will attend ICEFronT 2026, 19-20 December 2026:\n"
             f"[X] {option}\n\n"
-            f"Name: {NAME_TAG}\n\nKind regards,\n{NAME_TAG}")
-    enc_tag = quote(NAME_TAG, safe="")
-    # merge tags must stay literal so the mail-merge tool can fill them in
-    url = f"mailto:{CONTACT}?subject={quote(subject, safe='')}&body={quote(body, safe='')}".replace(enc_tag, NAME_TAG)
+            f"Name: {NAME_TAG}\nPaper ID: {{{{ID}}}}\nAffiliation: {{{{Affiliation}}}}\n\nKind regards,\n{NAME_TAG}")
+    url = f"mailto:{CONTACT}?subject={quote(subject, safe='')}&body={quote(body, safe='')}"
+    # merge tags must stay literal ({{ID}}, not %7B%7BID%7D%7D) so the mail-merge tool can fill them in
+    url = re.sub(r"%7B%7B(\w+)%7D%7D", r"{{\1}}", url)
     return html.escape(url, quote=True)
 
 
@@ -219,6 +219,25 @@ intro = ('<p style="margin:0px 0px 12px">We are delighted to share the brief sch
          '19–20 December 2026 at MBSTU, Tangail. The programme for both days and our distinguished keynote speakers are given below.</p>' + presenter_box())
 assert tpl.count("<p style=\"margin:0px 0px 12px\">//To be completed</p>") == 1
 tpl = tpl.replace("<p style=\"margin:0px 0px 12px\">//To be completed</p>", intro)
+
+greet = '<p style="margin:0px 0px 12px;font-weight:bold;color:rgb(153,0,0)">Dear {{Title}} {{Full Name}},</p>'
+assert tpl.count(greet) == 1
+lbl = f'style="padding:2px 10px 2px 0px;font-weight:bold;color:{M};white-space:nowrap;vertical-align:top"'
+val = 'style="padding:2px 0px;vertical-align:top"'
+to_block = f'''<table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="border-collapse:separate;border:1px solid #e8cfcd;border-left:4px solid {GOLD};border-radius:6px;background-color:#faf4f3;margin:0px 0px 16px">
+    <tbody><tr><td style="padding:12px 16px;font-size:12.5px;line-height:1.5;color:{INK}">
+      <div style="font-weight:bold;color:#777777;font-size:11px;letter-spacing:0.5px;text-transform:uppercase;margin-bottom:2px">To</div>
+      <div style="font-size:14px;font-weight:bold;color:{M};margin-bottom:6px">{{{{Fname}}}} {{{{Lname}}}}</div>
+      <table role="presentation" border="0" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font-size:12.5px;color:{INK}"><tbody>
+        <tr><td {lbl}>Email:</td><td {val}>{{{{Recipient}}}}</td></tr>
+        <tr><td {lbl}>Affiliation:</td><td {val}>{{{{Affiliation}}}}</td></tr>
+        <tr><td {lbl}>Paper ID:</td><td {val}>{{{{ID}}}}</td></tr>
+        <tr><td {lbl}>Title:</td><td {val}>{{{{PTitle}}}}</td></tr>
+      </tbody></table>
+    </td></tr></tbody></table>
+
+    '''
+tpl = tpl.replace(greet, to_block + greet.replace("{{Title}} {{Full Name}}", "{{Fname}} {{Lname}}"))
 
 # insert schedule + keynotes after the greeting/intro row, before the sign-off row
 anchor = '    <p style="margin:18px 0px 2px">Sincerely yours,'
