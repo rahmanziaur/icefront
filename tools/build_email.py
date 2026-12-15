@@ -112,6 +112,42 @@ def keynote_grid():
 
 
 CONTACT = "icefront@mbstu.ac.bd"
+_RAW = "https://github.com/rahmanziaur/icefront/raw/e4ec2180ef1cb23742c04b0ed43f9324231a07d5/"
+TEMPLATE_URL = _RAW + "presentation%20template/ICEFronT%202026_Template.pptx"
+SCHEDULE_PDF_URL = _RAW + "brief%20schedule/ICEFronT%20Brief%20Schedule%20and%20Keynotes-v.1.5.pdf"
+
+
+def button(url, label):
+    return (f'<table role="presentation" border="0" cellspacing="0" cellpadding="0"><tbody><tr>'
+            f'<td bgcolor="{M}" style="border-radius:4px"><a href="{url}" target="_blank" '
+            f'style="display:inline-block;padding:9px 16px;color:#ffffff;text-decoration:none;font-size:12px;font-weight:bold;white-space:nowrap">{label}</a></td>'
+            f'</tr></tbody></table>')
+
+
+def presenter_box():
+    return f'''
+    <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="border-collapse:separate;border:1px solid #e8cfcd;border-left:4px solid {M};border-radius:6px;background-color:#fbf3e2;margin:4px 0px 14px">
+    <tbody><tr><td style="padding:14px 16px;font-size:12.5px;line-height:1.6;color:{INK}">
+      <div style="font-size:14px;font-weight:bold;color:{M};margin-bottom:6px">For Presenters</div>
+      Please prepare your slides using the official <b>ICEFronT 2026 presentation template</b>.
+      <div style="margin:10px 0px 12px">{button(TEMPLATE_URL, "&#11015;&nbsp; Download Presentation Template (.pptx)")}</div>
+      <div style="background-color:#ffffff;border:1px dashed {M};border-radius:4px;padding:8px 10px;color:{M};font-weight:bold">
+        &#9201;&nbsp; Presenters must strictly maintain the time: <span style="white-space:nowrap">10 minutes presentation</span> + <span style="white-space:nowrap">2 minutes Q&amp;A.</span>
+      </div>
+    </td></tr></tbody></table>'''
+
+
+def schedule_download():
+    return f'''
+  <tr>
+  <td style="padding:6px 16px 16px">
+    <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0"><tbody><tr>
+      <td valign="middle" style="font-size:10px;color:#777777">Highlighted rows are plenary and keynote sessions.<br>
+        <span style="font-size:12px;color:{INK}">The brief schedule can be downloaded here:</span></td>
+      <td valign="middle" align="right">{button(SCHEDULE_PDF_URL, "&#11015;&nbsp; Brief Schedule (PDF)")}</td>
+    </tr></tbody></table>
+  </td>
+  </tr>'''
 MAP_URL = "https://maps.app.goo.gl/Rxr3Cnvu3v18nn1EA"
 NAME_TAG = "{{Title}} {{Full Name}}"
 
@@ -180,7 +216,7 @@ def checkin():
 
 tpl = open(sys.argv[2], encoding="utf-8").read()
 intro = ('<p style="margin:0px 0px 12px">We are delighted to share the brief schedule of <b>ICEFronT 2026</b>, to be held on '
-         '19–20 December 2026 at MBSTU, Tangail. The programme for both days and our distinguished keynote speakers are given below.</p>')
+         '19–20 December 2026 at MBSTU, Tangail. The programme for both days and our distinguished keynote speakers are given below.</p>' + presenter_box())
 assert tpl.count("<p style=\"margin:0px 0px 12px\">//To be completed</p>") == 1
 tpl = tpl.replace("<p style=\"margin:0px 0px 12px\">//To be completed</p>", intro)
 
@@ -190,7 +226,7 @@ assert tpl.count(anchor) == 1
 inserted = (section_bar("PROGRAMME AT A GLANCE")
             + schedule("Day 1 – Saturday, 19 December 2026 (Inaugural Day)", day1, "Venue (Academic Building 3)")
             + schedule("Day 2 – Sunday, 20 December 2026", day2, "Venue")
-            + '<tr><td style="padding:6px 16px 16px;font-size:10px;color:#777777">Highlighted rows are plenary and keynote sessions.</td></tr>'
+            + schedule_download()
             + section_bar("KEYNOTE SPEAKERS")
             + keynote_grid()
             + directions()
