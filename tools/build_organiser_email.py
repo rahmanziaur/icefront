@@ -5,9 +5,8 @@ Merge columns: Recipient, Name, Role, Phone, Session, Day, Date, Time, Room, Mod
 Affiliation, TalkTitle, MeetingLink, Chair, Moderator, Volunteer
 """
 import sys, html, re
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
-out_path, tpl_path = sys.argv[1], sys.argv[2]
 M, GOLD, INK = "#9b2e2b", "#d9a441", "#444444"
 CONTACT = "icefront@mbstu.ac.bd"
 MAP_URL = "https://maps.app.goo.gl/Rxr3Cnvu3v18nn1EA"
@@ -23,7 +22,7 @@ def section_bar(text):
 def mailto(subject, body):
     url = f"mailto:{CONTACT}?subject={quote(subject, safe='')}&body={quote(body, safe='')}"
     # keep merge tags literal ({{Name}}, not %7B%7BName%7D%7D) so the mail-merge tool fills them in
-    url = re.sub(r"%7B%7B(\w+)%7D%7D", r"{{\1}}", url)
+    url = re.sub(r"%7B%7B([\w%]+?)%7D%7D", lambda m: "{{" + unquote(m.group(1)) + "}}", url)
     return html.escape(url, quote=True)
 
 
@@ -156,23 +155,29 @@ def confirm():
   </tr>'''
 
 
-tpl = open(tpl_path, encoding="utf-8").read()
-
-
-def rep(old, new):
+def main(out_path, tpl_path):
     global tpl
-    assert tpl.count(old) == 1, old
-    tpl = tpl.replace(old, new)
+    tpl = open(tpl_path, encoding="utf-8").read()
 
 
-rep("BRIEF SCHEDULE AND KEYNOTES", "KEYNOTE SESSION ORGANISER BRIEFING")
-rep("Dear {{Title}} {{Full Name}},", "Dear {{Name}},")
-rep('<p style="margin:0px 0px 12px">//To be completed</p>',
-    '<p style="margin:0px 0px 12px">Thank you for kindly agreeing to serve as <b>{{Role}}</b> for <b>{{Session}}</b> at '
-    '<b>ICEFronT 2026</b>, 19–20 December 2026, MBSTU, Tangail. Your session details, your session team and a short '
-    'note on each role are given below.</p>')
-anchor = '    <p style="margin:18px 0px 2px">Sincerely yours,'
-rep(anchor, "  </td>\n  </tr>\n" + section_bar("YOUR KEYNOTE SESSION") + session_card() + team_card() + duties_card()
-    + directions() + confirm() + '\n  <tr>\n  <td style="padding: 10px 24px 10px; line-height: 1.6;">\n' + anchor)
-open(out_path, "w", encoding="utf-8").write('<meta charset="utf-8">\n' + tpl)
-print("ok", len(tpl))
+    def rep(old, new):
+        global tpl
+        assert tpl.count(old) == 1, old
+        tpl = tpl.replace(old, new)
+
+
+    rep("BRIEF SCHEDULE AND KEYNOTES", "KEYNOTE SESSION ORGANISER BRIEFING")
+    rep("Dear {{Title}} {{Full Name}},", "Dear {{Name}},")
+    rep('<p style="margin:0px 0px 12px">//To be completed</p>',
+        '<p style="margin:0px 0px 12px">Thank you for kindly agreeing to serve as <b>{{Role}}</b> for <b>{{Session}}</b> at '
+        '<b>ICEFronT 2026</b>, 19–20 December 2026, MBSTU, Tangail. Your session details, your session team and a short '
+        'note on each role are given below.</p>')
+    anchor = '    <p style="margin:18px 0px 2px">Sincerely yours,'
+    rep(anchor, "  </td>\n  </tr>\n" + section_bar("YOUR KEYNOTE SESSION") + session_card() + team_card() + duties_card()
+        + directions() + confirm() + '\n  <tr>\n  <td style="padding: 10px 24px 10px; line-height: 1.6;">\n' + anchor)
+    open(out_path, "w", encoding="utf-8").write('<meta charset="utf-8">\n' + tpl)
+    print("ok", len(tpl))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2])
