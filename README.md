@@ -7,6 +7,7 @@ Assets for the ICEFronT 2026 "Brief Schedule and Keynotes" merge email.
 
 - `email-brief-schedule-and-keynotes.html` – the email body (open in a browser, select all, copy into the mail-merge draft).
 - `email-keynote-speakers.html` – version for keynote speakers (merge columns: Title, Full Name, Recipient).
+- `email-presentation-pdf.html` – asks registered authors to email their presentation PDF to their session's Chair, Moderator and Volunteer (built by `tools/build_presenter_email.py`).
 - `email-speaker-sessions.html` – final session details and meeting link for each keynote/plenary speaker (built by `tools/build_speaker_session_email.py`).
 - `email-keynote-organisers.html` – briefing for keynote Session Chairs, Moderators and Volunteers (built by `tools/build_organiser_email.py`; merge sheet kept offline as it holds contact details).
 - `images/logos/` – header, partner and ranking logos used by the email.
